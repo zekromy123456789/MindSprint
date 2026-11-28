@@ -95,6 +95,47 @@ final class MindSprintUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Import backup"].exists)
     }
 
+    func testInvalidHistoryDetailsAndConfirmedReset() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-records-chart", "--reset-ui-test-records"]
+        app.launch()
+        app.tabBars.buttons["Records"].tap()
+        let filter = app.buttons["records-outcome"]
+        for _ in 0..<4 {
+            if filter.isHittable { break }
+            app.swipeUp()
+        }
+        filter.tap()
+        app.buttons["Invalid"].tap()
+        let invalid = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "record-")).firstMatch
+        for _ in 0..<4 {
+            if invalid.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(invalid.isHittable)
+        invalid.tap()
+        XCTAssertTrue(app.navigationBars["Session details"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Invalid"].exists)
+        app.tabBars.buttons["Settings"].tap()
+        let backups = app.buttons["Backups and reset"]
+        if !backups.isHittable { app.swipeUp() }
+        backups.tap()
+        let reset = app.buttons["Reset all records"]
+        XCTAssertTrue(reset.waitForExistence(timeout: 5))
+        reset.tap()
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(reset.isEnabled)
+        reset.tap()
+        app.buttons["Delete all records"].tap()
+        XCTAssertTrue(app.staticTexts["All records were deleted."].waitForExistence(timeout: 5))
+
+        app.terminate()
+        app.launchArguments = ["--ui-test-records-chart"]
+        app.launch()
+        app.tabBars.buttons["Records"].tap()
+        XCTAssertTrue(app.staticTexts["records-empty"].waitForExistence(timeout: 5))
+    }
+
     func testArithmeticRoundAndReplay() {
         let app = XCUIApplication()
         app.launchArguments += ["--ui-test-arithmetic-fast", "--reset-ui-test-records"]
@@ -611,6 +652,40 @@ final class MindSprintUITests: XCTestCase {
         capture("settings-light")
         reopenedPicker.buttons["System"].tap()
         XCTAssertTrue(reopenedPicker.buttons["System"].isSelected)
+    }
+
+    func testSavedDifficultyAndFastStartAcrossRelaunch() {
+        let app = XCUIApplication()
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+        app.buttons["Game difficulties"].tap()
+        let level = app.buttons["saved-difficulty-arithmetic"]
+        XCTAssertTrue(level.waitForExistence(timeout: 5))
+        level.tap()
+        app.buttons["Expert"].tap()
+        app.navigationBars["Game difficulties"].buttons.firstMatch.tap()
+
+        let fastStart = app.switches["Fast Start"]
+        if fastStart.value as? String == "0" {
+            fastStart.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        }
+        app.terminate()
+        app.launchArguments = ["--ui-test-arithmetic-fast"]
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+        XCTAssertEqual(fastStart.value as? String, "1")
+        app.buttons["Game difficulties"].tap()
+        XCTAssertTrue(level.label.contains("Expert") || (level.value as? String) == "Expert")
+        level.tap()
+        app.buttons["Classic"].tap()
+        app.navigationBars["Game difficulties"].buttons.firstMatch.tap()
+        app.tabBars.buttons["Games"].tap()
+        app.buttons["game-arithmetic"].tap()
+        XCTAssertTrue(app.staticTexts["arithmetic-countdown"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["start-arithmetic"].exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.tabBars.buttons["Settings"].tap()
+        fastStart.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
     }
 
     func testHapticPreferencePersists() {

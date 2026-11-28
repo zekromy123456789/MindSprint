@@ -2,6 +2,22 @@ import Foundation
 
 enum GameID: String, Codable, CaseIterable {
     case arithmetic, arithmeticPro, sequence, optiver, memory, risk, flexibility, letterSpeed
+
+    var availableDifficulties: [Difficulty] {
+        switch self {
+        case .arithmeticPro: return [.easy, .normal, .hard, .expert]
+        case .memory, .risk, .flexibility: return [.classic]
+        default: return Difficulty.allCases
+        }
+    }
+
+    var defaultDifficulty: Difficulty { self == .arithmeticPro ? .normal : .classic }
+
+    var difficultyPreferenceKey: String { "gameDifficulty.\(rawValue)" }
+
+    func supportedDifficulty(_ requested: Difficulty) -> Difficulty {
+        availableDifficulties.contains(requested) ? requested : defaultDifficulty
+    }
 }
 
 enum Difficulty: String, Codable, CaseIterable {

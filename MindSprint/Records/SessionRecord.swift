@@ -14,7 +14,11 @@ struct RecordConfiguration: Codable, Equatable, Hashable {
     }
 }
 
-enum RecordOutcome: String, Codable { case completed, abandoned, invalid }
+enum RecordOutcome: String, Codable, CaseIterable {
+    case completed, abandoned, invalid
+
+    var title: String { rawValue.capitalized }
+}
 
 struct SessionRecord: Codable, Equatable, Identifiable {
     let id: UUID
@@ -46,6 +50,18 @@ struct SessionRecord: Codable, Equatable, Identifiable {
         (elapsed.map { $0.isFinite && $0 >= 0 } ?? true) &&
         (correct.map { $0 >= 0 } ?? true) && (incorrect.map { $0 >= 0 } ?? true) &&
         (responseTimes.map { $0.allSatisfy { $0.isFinite && $0 >= 0 } } ?? true)
+    }
+
+    var accuracy: Double? {
+        guard let correct, let incorrect, correct > 0 || incorrect > 0 else { return nil }
+        return Double(correct) / (Double(correct) + Double(incorrect))
+    }
+
+    var averageResponseTime: TimeInterval? {
+        guard let responseTimes, !responseTimes.isEmpty else { return nil }
+        return responseTimes.enumerated().reduce(0.0) { mean, sample in
+            mean + (sample.element - mean) / Double(sample.offset + 1)
+        }
     }
 }
 

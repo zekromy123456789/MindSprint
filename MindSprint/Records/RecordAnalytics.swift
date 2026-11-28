@@ -55,18 +55,10 @@ struct RecordAnalytics {
             return BestProgressPoint(record: record, bestScore: best!)
         }
         accuracyProgress = chronological.compactMap { record in
-            guard let correct = record.correct, let incorrect = record.incorrect,
-                  correct > 0 || incorrect > 0 else { return nil }
-            let total = Double(correct) + Double(incorrect)
-            return MeasuredProgressPoint(record: record, value: Double(correct) / total)
+            record.accuracy.map { MeasuredProgressPoint(record: record, value: $0) }
         }
         responseProgress = chronological.compactMap { record in
-            guard let times = record.responseTimes, !times.isEmpty else { return nil }
-            var mean = 0.0
-            for (index, time) in times.enumerated() {
-                mean += (time - mean) / Double(index + 1)
-            }
-            return MeasuredProgressPoint(record: record, value: mean)
+            record.averageResponseTime.map { MeasuredProgressPoint(record: record, value: $0) }
         }
         var totalCorrect = 0.0
         var totalAnswered = 0.0

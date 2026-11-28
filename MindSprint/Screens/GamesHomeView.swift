@@ -20,6 +20,8 @@ struct GameDescriptor: Identifiable {
 }
 
 struct GamesHomeView: View {
+    @AppStorage("fastStartEnabled") private var fastStartEnabled = false
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
@@ -31,7 +33,7 @@ struct GamesHomeView: View {
                 }
                 ForEach(GameDescriptor.all) { game in
                     NavigationLink {
-                        GamePreparationView(game: game)
+                        GamePreparationView(game: game, startsImmediately: fastStartEnabled)
                     } label: {
                         HStack(spacing: 14) {
                             Image(systemName: game.symbol)
@@ -63,10 +65,24 @@ struct GamesHomeView: View {
 
 struct GamePreparationView: View {
     let game: GameDescriptor
-    @State private var difficulty: Difficulty = .classic
-    @State private var proDifficulty: Difficulty = .normal
+    let startsImmediately: Bool
+    @AppStorage private var difficulty: Difficulty
+
+    init(game: GameDescriptor, startsImmediately: Bool = false) {
+        self.game = game
+        self.startsImmediately = startsImmediately
+        _difficulty = AppStorage(wrappedValue: game.id.defaultDifficulty, game.id.difficultyPreferenceKey)
+    }
 
     var body: some View {
+        if startsImmediately {
+            play
+        } else {
+            preparation
+        }
+    }
+
+    private var preparation: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 Image(systemName: game.symbol)
@@ -82,36 +98,30 @@ struct GamePreparationView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Difficulty").font(.headline)
                         Picker("Difficulty", selection: $difficulty) {
-                            ForEach(Difficulty.allCases, id: \.self) { level in
+                            ForEach(game.id.availableDifficulties, id: \.self) { level in
                                 Text(level.rawValue.capitalized).tag(level)
                             }
                         }
                         Text("Solve as many as you can in two minutes. Correct answers advance automatically.")
                             .foregroundStyle(.secondary)
                     }
-                    NavigationLink("Start", destination: ArithmeticGameView(difficulty: difficulty))
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("start-arithmetic")
                 } else if game.id == .arithmeticPro {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Original questions").font(.headline)
                         Text("These independently created expressions have a different mix from the reference game. Solve as many as you can in two minutes.")
                             .foregroundStyle(.secondary)
-                        Picker("Difficulty", selection: $proDifficulty) {
-                            ForEach(ArithmeticProGenerator.difficulties, id: \.self) { level in
+                        Picker("Difficulty", selection: $difficulty) {
+                            ForEach(game.id.availableDifficulties, id: \.self) { level in
                                 Text(level.rawValue.capitalized).tag(level)
                             }
                         }
                         .accessibilityIdentifier("pro-difficulty")
                     }
-                    NavigationLink("Start", destination: ArithmeticProGameView(difficulty: proDifficulty))
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("start-pro")
                 } else if game.id == .sequence {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Difficulty").font(.headline)
                         Picker("Difficulty", selection: $difficulty) {
-                            ForEach(Difficulty.allCases, id: \.self) { level in
+                            ForEach(game.id.availableDifficulties, id: \.self) { level in
                                 Text(level.rawValue.capitalized).tag(level)
                             }
                         }
@@ -121,15 +131,12 @@ struct GamePreparationView: View {
                         Text("Find each missing number. Correct answers advance automatically; you have two minutes.")
                             .foregroundStyle(.secondary)
                     }
-                    NavigationLink("Start", destination: SequenceGameView(difficulty: difficulty))
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("start-sequence")
                 } else if game.id == .optiver {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("80 questions · 8 minutes").font(.headline)
                         Text("Choose the missing value. Correct answers earn 1 point; incorrect answers lose 2 points.")
                         Picker("Difficulty", selection: $difficulty) {
-                            ForEach(Difficulty.allCases, id: \.self) { level in
+                            ForEach(game.id.availableDifficulties, id: \.self) { level in
                                 Text(level.rawValue.capitalized).tag(level)
                             }
                         }.accessibilityIdentifier("optiver-difficulty")
@@ -138,41 +145,29 @@ struct GamePreparationView: View {
                         Text("Questions use reference-style formatting and avoid invalid or ambiguous equations.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
-                    NavigationLink("Start", destination: OptiverGameView(difficulty: difficulty))
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("start-optiver")
                 } else if game.id == .memory {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Three rounds").font(.headline)
                         Text("Recall digits in order, in reverse, then from smallest to largest. Each length allows two attempts.")
                             .foregroundStyle(.secondary)
                     }
-                    NavigationLink("Start", destination: MemoryGameView())
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("start-memory")
                 } else if game.id == .risk {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("20 rounds").font(.headline)
                         Text("Each balloon starts with one unbanked point. Pump to increase it, or collect before it pops.")
                             .foregroundStyle(.secondary)
                     }
-                    NavigationLink("Start", destination: RiskGameView())
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("start-risk")
                 } else if game.id == .flexibility {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("60 seconds").font(.headline)
                         Text("Compare the left word's meaning with the right word's ink color. Correct answers earn 1 point; incorrect answers lose 1 point.")
                             .foregroundStyle(.secondary)
                     }
-                    NavigationLink("Start", destination: FlexibilityGameView())
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("start-flexibility")
                 } else if game.id == .letterSpeed {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Difficulty").font(.headline)
                         Picker("Difficulty", selection: $difficulty) {
-                            ForEach(Difficulty.allCases, id: \.self) { level in
+                            ForEach(game.id.availableDifficulties, id: \.self) { level in
                                 Text(level.rawValue.capitalized).tag(level)
                             }
                         }.accessibilityIdentifier("letter-difficulty")
@@ -184,20 +179,10 @@ struct GamePreparationView: View {
                         Text("A = 1 through Z = 26. For two letters, take the difference between their values; for one letter, use its value. Add the ten rows and choose the highest or lowest total. Faster correct answers earn more points.")
                             .foregroundStyle(.secondary)
                     }
-                    NavigationLink("Start", destination: LetterSpeedGameView(difficulty: difficulty))
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("start-letter-speed")
-                } else {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Classic").font(.headline)
-                        Text("This game is in development. Rules and options will be confirmed before it becomes available.")
-                            .foregroundStyle(.secondary)
-                    }
-                    Button("Coming soon") { }
-                        .buttonStyle(.borderedProminent)
-                        .frame(maxWidth: .infinity)
-                        .disabled(true)
                 }
+                NavigationLink("Start") { play }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier(startIdentifier)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
@@ -205,4 +190,28 @@ struct GamePreparationView: View {
         .navigationTitle(game.title)
         .navigationBarTitleDisplayMode(.inline)
     }
+
+    @ViewBuilder
+    private var play: some View {
+        let level = game.id.supportedDifficulty(difficulty)
+        switch game.id {
+        case .arithmetic: ArithmeticGameView(difficulty: level)
+        case .arithmeticPro: ArithmeticProGameView(difficulty: level)
+        case .sequence: SequenceGameView(difficulty: level)
+        case .optiver: OptiverGameView(difficulty: level)
+        case .memory: MemoryGameView()
+        case .risk: RiskGameView()
+        case .flexibility: FlexibilityGameView()
+        case .letterSpeed: LetterSpeedGameView(difficulty: level)
+        }
+    }
+
+    private var startIdentifier: String {
+        switch game.id {
+        case .arithmeticPro: return "start-pro"
+        case .letterSpeed: return "start-letter-speed"
+        default: return "start-\(game.id.rawValue)"
+        }
+    }
+
 }

@@ -1,18 +1,14 @@
 import SwiftUI
 import Charts
 
-private enum HistoryFilter: String, CaseIterable {
-    case completed = "Completed"
-    case abandoned = "Abandoned"
-}
-
 struct RecordsView: View {
     @EnvironmentObject private var records: RecordsManager
     @State private var game: GameID = .letterSpeed
     @State private var difficulty: Difficulty = .classic
-    @State private var historyFilter: HistoryFilter = .completed
+    @State private var historyFilter: RecordOutcome = .completed
+    @State private var selectedConfiguration: RecordConfiguration?
 
-    private var configuration: RecordConfiguration {
+    private var currentConfiguration: RecordConfiguration {
         switch game {
         case .arithmetic, .arithmeticPro, .sequence:
             return RecordConfiguration(game: game, difficulty: difficulty, mode: "timed", rulesVersion: 1, durationLimit: 120)
@@ -28,21 +24,31 @@ struct RecordsView: View {
             return RecordConfiguration(game: .letterSpeed, difficulty: difficulty, mode: "ten-round", rulesVersion: 1, durationLimit: 30)
         }
     }
-    private var difficulties: [Difficulty] {
-        switch game {
-        case .arithmeticPro: return [.easy, .normal, .hard, .expert]
-        case .memory, .risk, .flexibility: return [.classic]
-        default: return Difficulty.allCases
+    private var configurations: [RecordConfiguration] {
+        let current = currentConfiguration
+        let others = Set(records.records.map(\.configuration).filter {
+            $0.game == game && $0.difficulty == difficulty && $0 != current
+        })
+        return [current] + others.sorted {
+            if $0.mode != $1.mode { return $0.mode < $1.mode }
+            if $0.rulesVersion != $1.rulesVersion { return $0.rulesVersion < $1.rulesVersion }
+            return ($0.durationLimit ?? 0) < ($1.durationLimit ?? 0)
         }
     }
+    private var configuration: RecordConfiguration {
+        guard let selectedConfiguration, configurations.contains(selectedConfiguration) else { return currentConfiguration }
+        return selectedConfiguration
+    }
     private var attempts: [SessionRecord] {
-        let outcome: RecordOutcome = historyFilter == .completed ? .completed : .abandoned
-        return records.records.filter { $0.configuration == configuration && $0.outcome == outcome }
+        records.records.filter { $0.configuration == configuration && $0.outcome == historyFilter }
     }
     private var summary: RecordSummary { RecordSummary(records: records.records, configuration: configuration) }
     private var analytics: RecordAnalytics { RecordAnalytics(records: records.records, configuration: configuration) }
 
     var body: some View {
+        let summary = self.summary
+        let analytics = self.analytics
+        let attempts = self.attempts
         List {
             Section("Game and difficulty") {
                 Picker("Game", selection: $game) {
@@ -56,10 +62,17 @@ struct RecordsView: View {
                     Text("Flexibility").tag(GameID.flexibility)
                 }.accessibilityIdentifier("records-game")
                 Picker("Difficulty", selection: $difficulty) {
-                    ForEach(difficulties, id: \.self) { level in
+                    ForEach(game.availableDifficulties, id: \.self) { level in
                         Text(level.rawValue.capitalized).tag(level)
                     }
                 }.accessibilityIdentifier("records-difficulty")
+                if configurations.count > 1 {
+                    Picker("Format", selection: Binding(get: { configuration }, set: { selectedConfiguration = $0 })) {
+                        ForEach(configurations, id: \.self) { option in
+                            Text(option == currentConfiguration ? "Current rules" : option.historyTitle).tag(option)
+                        }
+                    }
+                }
                 if let error = records.loadError {
                     Text(error).foregroundStyle(.red)
                     if records.pendingCount > 0 {
@@ -92,12 +105,12 @@ struct RecordsView: View {
             }
             Section("History") {
                 Picker("Show", selection: $historyFilter) {
-                    ForEach(HistoryFilter.allCases, id: \.self) { filter in
-                        Text(filter.rawValue).tag(filter)
+                    ForEach(RecordOutcome.allCases, id: \.self) { filter in
+                        Text(filter.title).tag(filter)
                     }
                 }.accessibilityIdentifier("records-outcome")
                 if attempts.isEmpty {
-                    Text(historyFilter == .completed ? "No completed sessions to show." : "No abandoned sessions to show.")
+                    Text("No \(historyFilter.rawValue) sessions to show.")
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("records-history-empty")
                 }
@@ -105,19 +118,24 @@ struct RecordsView: View {
             if !attempts.isEmpty {
                 Section("Recent sessions") {
                     ForEach(attempts) { record in
-                        HStack {
-                            VStack(alignment: .leading) {
-                                Text(record.finishedAt, style: .date)
-                                if let elapsed = record.elapsed {
-                                    Text("Elapsed \(elapsed.formatted(.number.precision(.fractionLength(1)))) s")
-                                        .font(.caption).foregroundStyle(.secondary)
+                        NavigationLink {
+                            RecordDetailView(record: record)
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading) {
+                                    Text(record.finishedAt, style: .date)
+                                    if let elapsed = record.elapsed {
+                                        Text("Elapsed \(elapsed.formatted(.number.precision(.fractionLength(1)))) s")
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    if record.outcome != .completed {
+                                        Text(record.outcome.title).font(.caption).foregroundStyle(.secondary)
+                                    }
                                 }
-                                if record.outcome == .abandoned { Text("Abandoned").font(.caption).foregroundStyle(.secondary) }
+                                Spacer()
+                                Text("\(record.score) points").bold().monospacedDigit()
                             }
-                            Spacer()
-                            Text("\(record.score) points").bold().monospacedDigit()
                         }
-                        .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("record-\(record.id.uuidString)")
                     }
                 }
@@ -188,6 +206,17 @@ struct RecordsView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
+            if let completedToday = completedToday {
+                Section("Today across all games") {
+                    LabeledContent("Completed sessions", value: completedToday.count.formatted())
+                    if completedToday.contains(where: { $0.elapsed != nil }) {
+                        let duration = completedToday.compactMap(\.elapsed).reduce(0, +)
+                        if duration.isFinite {
+                            LabeledContent("Recorded time", value: "\((duration / 60).formatted(.number.precision(.fractionLength(1)))) min")
+                        }
+                    }
+                }
+            }
             Section("Backups") {
                 NavigationLink("Export or import records") { RecordsBackupView() }
             }
@@ -195,7 +224,55 @@ struct RecordsView: View {
         .navigationTitle("Records")
         .onAppear { records.reload() }
         .onChange(of: game) { _, selected in
-            difficulty = selected == .arithmeticPro ? .normal : .classic
+            difficulty = selected.defaultDifficulty
+            selectedConfiguration = nil
         }
+        .onChange(of: difficulty) { selectedConfiguration = nil }
+    }
+
+    private var completedToday: [SessionRecord]? {
+        guard records.loadError == nil else { return nil }
+        return records.records.filter { $0.outcome == .completed && Calendar.current.isDateInToday($0.finishedAt) }
+    }
+}
+
+private extension RecordConfiguration {
+    var historyTitle: String {
+        let limit = durationLimit.map { " · \($0.formatted(.number)) s" } ?? ""
+        return "\(mode)\(limit) · Rules \(rulesVersion)"
+    }
+}
+
+private struct RecordDetailView: View {
+    let record: SessionRecord
+
+    var body: some View {
+        List {
+            Section("Session") {
+                LabeledContent("Game", value: GameDescriptor.all.first { $0.id == record.configuration.game }?.title ?? "")
+                LabeledContent("Difficulty", value: record.configuration.difficulty.rawValue.capitalized)
+                LabeledContent("Finished", value: record.finishedAt.formatted(date: .abbreviated, time: .shortened))
+                LabeledContent("Outcome", value: record.outcome.title)
+                LabeledContent("Score", value: record.score.formatted())
+                if let elapsed = record.elapsed { LabeledContent("Elapsed", value: seconds(elapsed)) }
+            }
+            if record.correct != nil || record.incorrect != nil || record.averageResponseTime != nil {
+                Section("Answer statistics") {
+                    if let correct = record.correct { LabeledContent("Correct", value: correct.formatted()) }
+                    if let incorrect = record.incorrect { LabeledContent("Incorrect", value: incorrect.formatted()) }
+                    if let accuracy = record.accuracy {
+                        LabeledContent("Accuracy", value: accuracy.formatted(.percent.precision(.fractionLength(1))))
+                    }
+                    if let responseTime = record.averageResponseTime {
+                        LabeledContent("Average response", value: seconds(responseTime))
+                    }
+                }
+            }
+        }
+        .navigationTitle("Session details")
+    }
+
+    private func seconds(_ time: TimeInterval) -> String {
+        "\(time.formatted(.number.precision(.fractionLength(2)))) s"
     }
 }

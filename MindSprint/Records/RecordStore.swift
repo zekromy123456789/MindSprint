@@ -120,12 +120,12 @@ final class RecordStore {
         return false
     }
 
-    // Merge atomically: identical IDs are skipped, conflicting IDs reject the
-    // entire import, and a failure leaves the existing database unchanged.
-    @discardableResult
-    func importRecords(_ imported: [SessionRecord]) throws -> Int {
+    // Merge or replace atomically. Identical IDs are skipped and conflicting
+    // IDs reject the entire import.
+    func importRecords(_ imported: [SessionRecord], replacingExisting: Bool = false) throws -> (added: Int, records: [SessionRecord]) {
         try execute("BEGIN IMMEDIATE TRANSACTION")
         do {
+            if replacingExisting { try execute("DELETE FROM session_records") }
             var existing = Dictionary(uniqueKeysWithValues: try allRecords().map { ($0.id, $0) })
             var count = 0
             for record in imported {
@@ -138,8 +138,9 @@ final class RecordStore {
                 existing[record.id] = record
                 count += 1
             }
+            let records = try allRecords()
             try execute("COMMIT")
-            return count
+            return (count, records)
         } catch {
             try? execute("ROLLBACK")
             throw error

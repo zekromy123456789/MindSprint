@@ -5,6 +5,7 @@ import Combine
 final class RecordsManager: ObservableObject {
     @Published private(set) var records: [SessionRecord] = []
     @Published private(set) var loadError: String?
+    @Published private(set) var latestPersonalBest: SessionRecord?
     private let databaseURL: URL
     private var pending: [UUID: SessionRecord] = [:]
     @Published private(set) var pendingCount = 0
@@ -24,7 +25,7 @@ final class RecordsManager: ObservableObject {
             if arguments.contains("--reset-ui-test-records") {
                 let config = RecordConfiguration(game: .letterSpeed, difficulty: .classic,
                     mode: "ten-round", rulesVersion: 1, durationLimit: 30)
-                for (score, time, outcome) in [(10, 1.0, RecordOutcome.completed), (25, 2.0, .completed), (999, 3.0, .abandoned)] {
+                for (score, time, outcome) in [(10, 1.0, RecordOutcome.completed), (25, 2.0, .completed), (999, 3.0, .abandoned), (1000, 4.0, .invalid)] {
                     _ = manager.save(SessionRecord(configuration: config, outcome: outcome,
                         finishedAt: Date(timeIntervalSince1970: time), score: score,
                         correct: outcome == .completed ? score : nil, incorrect: outcome == .completed ? 5 : nil,
@@ -61,8 +62,13 @@ final class RecordsManager: ObservableObject {
         do {
             try FileManager.default.createDirectory(at: databaseURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             let store = try RecordStore(url: databaseURL)
-            try store.insertOnce(record)
+            let inserted = try store.insertOnce(record)
             records = try store.allRecords()
+            if inserted, record.outcome == .completed,
+               !records.contains(where: { $0.id != record.id && $0.configuration == record.configuration &&
+                   $0.outcome == .completed && $0.score >= record.score }) {
+                latestPersonalBest = record
+            }
             pending.removeValue(forKey: record.id)
             pendingCount = pending.count
             loadError = pending.isEmpty ? nil : "Some results could not be saved. Please try again."
@@ -82,13 +88,23 @@ final class RecordsManager: ObservableObject {
     }
 
     @discardableResult
-    func importBackup(_ data: Data) throws -> Int {
+    func importBackup(_ data: Data, replacingExisting: Bool = false) throws -> Int {
         guard pending.isEmpty, loadError == nil else { throw RecordBackupError.unsavedRecords }
         let imported = try RecordBackup.decode(data)
+        return try updateHistory(with: imported, replacingExisting: replacingExisting)
+    }
+
+    func resetHistory() throws {
+        guard pending.isEmpty, loadError == nil else { throw RecordBackupError.unsavedRecords }
+        _ = try updateHistory(with: [], replacingExisting: true)
+    }
+
+    private func updateHistory(with imported: [SessionRecord], replacingExisting: Bool) throws -> Int {
         let store = try RecordStore(url: databaseURL)
-        let added = try store.importRecords(imported)
-        records = try store.allRecords()
-        return added
+        let result = try store.importRecords(imported, replacingExisting: replacingExisting)
+        records = result.records
+        if replacingExisting { latestPersonalBest = nil }
+        return result.added
     }
 
     func retryPending() {
