@@ -21,8 +21,8 @@ The definitive tasks and acceptance criteria for each milestone are in [MASTER_B
 | 14 | COMPLETED | Complete and test Risk. |
 | 15 | COMPLETED | Complete and test Flexibility. |
 | 16 | COMPLETED | Complete and test Letter Speed. |
-| 17 | IN PROGRESS | Offline history, personal records, statistics, migrations and tests. |
-| 18 | IN PROGRESS | Backup model, merge and navigation passed simulator tests; settings, file-picker device QA, accessibility and polish remain. |
+| 17 | IN PROGRESS | History, rankings, measured trends and database migration passed simulator checks. Invalid-session history display remains. |
+| 18 | IN PROGRESS | Appearance, haptic preferences, replay and backup merge are implemented. Last-used settings, accessibility, native file-picker QA and polish remain. |
 | 19 | NOT STARTED | Full QA, release IPA, installation instructions and limitations; split if necessary. |
 
 

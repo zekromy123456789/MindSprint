@@ -61,6 +61,14 @@
 
 Rank only completed sessions with matching game, difficulty, mode, rules version and duration. Tied scores share a rank, with deterministic ordering. Show a chronological running personal best; calculate accuracy from measured answered questions and response time from recorded samples only. Leave unavailable statistics absent rather than fabricating them. Simulator CI run 41580439517 verified the calculations and chart UI.
 
-## 2026-11-03 � Measured timing and backup merge
+## 2026-11-03 — Measured timing and backup merge
 
 Record actual response times for seven question-and-answer games, excluding unanswered timeouts and interrupted Memory recalls; Risk has no comparable single-answer response. Chronological trends include only sessions with measured data. Session elapsed time uses each game clock, includes time spent away, and excludes the initial countdown. Versioned JSON backups merge records transactionally: matching IDs are skipped, conflicting IDs reject the import, and a 10 MB limit is enforced while reading. The native picker and physical-device persistence still need QA.
+
+## 2026-11-04 — Appearance preference
+
+Offer System, Light and Dark in Settings; default to System and save the choice locally. System leaves the color scheme unspecified so iOS can control it. Use system-adaptive colors and retain white cards where the game requires readable black ink. Dark-mode game layouts and contrast remain subject to visual and device QA.
+
+## 2026-11-28 — Records schema version 2
+
+Index history by finish date and preserve the existing row IDs and JSON payloads. Upgrade the database in a transaction and leave it at version 1 if migration fails. Use the unique ID for duplicate checks. Backup format version 1 is unchanged. Older builds that only understand database version 1 cannot open an upgraded store.
