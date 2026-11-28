@@ -4,15 +4,15 @@ MindSprint is a planned, fully offline native iPhone mental-speed game inspired 
 
 All eight games, including Letter Speed, are playable in simulator. Arithmetic Pro is a provisional independently generated implementation. Pro has four custom difficulty levels and a question mix that differs from the reference; Sequence offers Classic and four custom family mixes; Optiver follows reference-style decimal precision and distractor ranges with documented safety and fixed-point differences. Letter Speed offers Classic and four custom letter ranges. Completed sessions for all eight games are saved locally and visible by game and difficulty in Records. Sessions left after play starts are also recorded separately; Records include top scores, a personal-best chart, and accuracy or response-time averages when measurements are available; further statistics and device testing are in development. A failed save can be retried while the app remains open.
 
-## Appearance
+## Settings
 
-In Settings, choose System to follow the phone, or select Light or Dark. The choice is saved between launches.
+Choose System, Light or Dark appearance. Settings also includes haptics, personal-best alerts and per-game difficulties. Each configurable game remembers its selected difficulty. Enable Fast Start to launch with that difficulty when you tap the game.
 
 ## Records and backups
 
-Records show completed and abandoned sessions separately. Compatible completed sessions contribute to rankings and charts. Response-time and accuracy statistics use only available measurements; Risk does not currently record response times. New sessions also record elapsed time from the start of play, including time spent away; older sessions do not gain invented durations.
+Records shows completed, abandoned and invalid sessions, with details for each session and a daily practice summary. Only compatible completed scores contribute to rankings and charts. Response-time and accuracy statistics use available measurements. Recorded elapsed time starts when play begins and includes time spent away.
 
-In Records, open **Export or import records** to save a JSON backup or merge a previous backup. Matching copies are skipped, and a conflicting record ID rejects the import without replacing existing records. Backup files are limited to 10 MB. Save any pending results before exporting or importing. Native file-picker and cloud-provider behavior still need testing on a physical device. Reinstalling an IPA can remove its app data, so keep a backup outside the app before reinstalling.
+Open **Backups and reset** in Settings or **Export or import records** in Records. Import merges a JSON backup, skips duplicates and rejects conflicting IDs. To restore a backup in place of current records, choose **Replace from backup** and confirm. **Reset all records** also requires confirmation. Backup files are limited to 10 MB. Keep a JSON backup outside the app before reinstalling. The native file picker and LiveContainer persistence still need a physical iPhone check.
 
 ## Resuming work
 
@@ -22,7 +22,7 @@ GitHub repository: https://github.com/zekromy123456789/MindSprint. The user expl
 
 ## Building on macOS
 
-Requirements: Xcode with an iOS simulator runtime, XcodeGen and Python 3. The configured deployment target is iOS 17. Generate the project with `xcodegen generate`; open `MindSprint.xcodeproj` or run `xcodebuild` with the `MindSprint` scheme. The GitHub Actions workflow runs simulator tests and separately builds for `iphoneos` with signing disabled, verifies an arm64 binary and ZIP integrity, and uploads the unsigned IPA and logs. It can also be started manually. GitHub Actions run 46167242943 passed simulator tests, built an unsigned arm64 device app, verified ZIP integrity, and uploaded an IPA. Physical-device installation and LiveContainer compatibility remain unverified. An unsigned IPA is not directly installable as a normally signed application. No signing credentials are included.
+Requirements: Xcode with an iOS simulator runtime, XcodeGen and Python 3. The configured deployment target is iOS 17. Generate the project with `xcodegen generate`; open `MindSprint.xcodeproj` or run `xcodebuild` with the `MindSprint` scheme. The GitHub Actions workflow runs simulator tests and separately builds for `iphoneos` with signing disabled, verifies an arm64 binary and ZIP integrity, and uploads the unsigned IPA and logs. It can also be started manually. GitHub Actions run 46172348103 passed simulator tests, built an unsigned arm64 device app, verified ZIP integrity, and uploaded an IPA. Physical-device installation and LiveContainer compatibility remain unverified. An unsigned IPA is not directly installable as a normally signed application. No signing credentials are included.
 
 The project is generated from `project.yml`; do not edit the generated Xcode project as the source of truth.
 

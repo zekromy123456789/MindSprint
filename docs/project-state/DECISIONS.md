@@ -72,3 +72,7 @@ Offer System, Light and Dark in Settings; default to System and save the choice 
 ## 2026-11-28 — Records schema version 2
 
 Index history by finish date and preserve the existing row IDs and JSON payloads. Upgrade the database in a transaction and leave it at version 1 if migration fails. Use the unique ID for duplicate checks. Backup format version 1 is unchanged. Older builds that only understand database version 1 cannot open an upgraded store.
+
+## 2026-11-28 — Records and Settings completion
+
+Store the last selected difficulty separately for each configurable game. Fast Start is off by default and uses the saved difficulty when enabled. Current games use their existing fixed round lengths. Show invalid sessions in History and exclude them from best scores, trends and practice totals. Allow backup replacement and reset only through explicit confirmation. Merge remains the default import action.

@@ -2,11 +2,11 @@
 
 - Project: MindSprint
 - Repository: https://github.com/zekromy123456789/MindSprint (public, approved by user).
-- Last completed milestone: 16 — Letter Speed, verified to simulator limits.
-- Current milestone: 17 — Local records (in progress); all eight games save completed and eligible abandoned sessions. Rankings, measured trends and the v1-to-v2 migration passed simulator checks.
-- Next subtask: finish invalid-session history, then continue last-used difficulty and accessibility; countdown device verification remains pending.
+- Last completed milestone: 17 — Local records, verified to simulator limits.
+- Current milestone: 18 — Settings, backups and polish. Records and Settings features passed simulator verification. Visual polish and physical-device QA remain.
+- Next subtask: accessibility and layout polish, including larger text, Reduce Motion, small screens and dark mode.
 - Overall status: All eight games are playable in simulator; completed and eligible abandoned results for all eight games are saved and filterable in simulator.
-- Last passing build: GitHub Actions run 46167242943, source commit 9b9f9d412976abe77731c0e01eec20954b349e67.
+- Last passing build: GitHub Actions run 46172348103, source commit 2be0f0fc9489b22ba47f060e5d0aee5d9edd01ff.
 - Known issues: see KNOWN_ISSUES.md.
 - Current limitations: Windows lacks Xcode/simulator; physical gameplay, keyboard, haptics, VoiceOver and LiveContainer remain unverified.
-- Next required action: cover invalid sessions in History, then continue settings and final polish; countdown device verification remains pending.
+- Next required action: complete release polish and verify countdown, native backups and update persistence on an iPhone.
