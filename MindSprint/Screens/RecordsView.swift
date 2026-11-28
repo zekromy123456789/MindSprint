@@ -253,6 +253,10 @@ private struct RecordDetailView: View {
                 LabeledContent("Difficulty", value: record.configuration.difficulty.rawValue.capitalized)
                 LabeledContent("Finished", value: record.finishedAt.formatted(date: .abbreviated, time: .shortened))
                 LabeledContent("Outcome", value: record.outcome.title)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Outcome")
+                    .accessibilityValue(record.outcome.title)
+                    .accessibilityIdentifier("record-detail-outcome")
                 LabeledContent("Score", value: record.score.formatted())
                 if let elapsed = record.elapsed { LabeledContent("Elapsed", value: seconds(elapsed)) }
             }

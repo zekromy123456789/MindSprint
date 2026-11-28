@@ -115,10 +115,15 @@ final class MindSprintUITests: XCTestCase {
         XCTAssertTrue(invalid.isHittable)
         invalid.tap()
         XCTAssertTrue(app.navigationBars["Session details"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Invalid"].exists)
+        let outcome = app.descendants(matching: .any)["record-detail-outcome"]
+        XCTAssertTrue(outcome.waitForExistence(timeout: 5))
+        XCTAssertEqual(outcome.value as? String, "Invalid")
         app.tabBars.buttons["Settings"].tap()
         let backups = app.buttons["Backups and reset"]
-        if !backups.isHittable { app.swipeUp() }
+        for _ in 0..<4 {
+            if backups.isHittable { break }
+            app.swipeUp()
+        }
         backups.tap()
         let reset = app.buttons["Reset all records"]
         XCTAssertTrue(reset.waitForExistence(timeout: 5))
@@ -127,7 +132,9 @@ final class MindSprintUITests: XCTestCase {
         XCTAssertTrue(reset.isEnabled)
         reset.tap()
         app.buttons["Delete all records"].tap()
-        XCTAssertTrue(app.staticTexts["All records were deleted."].waitForExistence(timeout: 5))
+        let deleted = app.staticTexts["All records were deleted."]
+        if !deleted.exists { app.swipeUp() }
+        XCTAssertTrue(deleted.waitForExistence(timeout: 5))
 
         app.terminate()
         app.launchArguments = ["--ui-test-records-chart"]
